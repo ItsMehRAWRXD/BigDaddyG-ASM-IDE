@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+package-lock.json
+BigDaddyG-Standalone-IDE/node_modules/
+
+# Build outputs
+out/
+dist/
+*.vsix
+
+# Logs and temps
+*.log
+logs/
+temp/
+uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE settings
+.vscode/

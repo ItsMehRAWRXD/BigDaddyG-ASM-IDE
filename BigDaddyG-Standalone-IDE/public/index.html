@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigDaddyG Standalone IDE - Unrestricted AI Model Execution</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #00ff88;
+            box-shadow: 0 2px 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            color: #00ff88;
+            font-size: 14px;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 60px);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.6);
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid #333;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .sidebar-title {
+            color: #00ff88;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .model-list {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .model-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .model-item:hover {
+            background: rgba(0, 255, 136, 0.1);
+            border-left-color: #00ff88;
+        }
+
+        .model-item.active {
+            background: rgba(0, 255, 136, 0.2);
+            border-left-color: #00ff88;
+        }
+
+        .model-name {
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .model-description {
+            color: #ccc;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid #333;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #00ff88;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #00cc66;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+        }
+
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1e1e1e;
+        }
+
+        .editor-toolbar {
+            padding: 8px 12px;
+            background: #252526;
+            border-bottom: 1px solid #3c3c3c;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .file-tab {
+            padding: 6px 12px;
+            background: #2d2d30;
+            color: #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .file-tab.active {
+            background: #1e1e1e;
+            color: #fff;
+        }
+
+        .editor-content {
+            flex: 1;
+            position: relative;
+        }
+
+        #code-editor {
+            width: 100%;
+            height: 100%;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            outline: none;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 15px;
+            resize: none;
+        }
+
+        .ai-panel {
+            width: 400px;
+            background: rgba(0, 0, 0, 0.8);
+            border-left: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-header {
+            padding: 15px;
+            border-bottom: 1px solid #333;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .ai-title {
+            color: #00ff88;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .ai-subtitle {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .ai-chat {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .chat-message {
+            padding: 12px;
+            border-radius: 8px;
+            max-width: 85%;
+        }
+
+        .user-message {
+            background: rgba(0, 255, 136, 0.2);
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message {
+            background: rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-content {
+            color: #fff;
+            font-size: 14px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .ai-input-container {
+            padding: 15px;
+            border-top: 1px solid #333;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .ai-input {
+            width: 100%;
+            padding: 12px;
+            background: #1e1e1e;
+            color: #fff;
+            border: 1px solid #333;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .ai-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            align-items: center;
+        }
+
+        .model-select {
+            flex: 1;
+            padding: 8px;
+            background: #1e1e1e;
+            color: #fff;
+            border: 1px solid #333;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .send-btn {
+            padding: 8px 16px;
+            background: #00ff88;
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .send-btn:hover {
+            background: #00cc66;
+        }
+
+        .terminal-panel {
+            height: 300px;
+            background: #000;
+            border-top: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            padding: 8px 12px;
+            background: #252526;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .terminal-title {
+            color: #00ff88;
+            font-size: 12px;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .terminal-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .terminal-btn.close { background: #ff5f56; }
+        .terminal-btn.minimize { background: #ffbd2e; }
+        .terminal-btn.maximize { background: #27ca3f; }
+
+        #terminal {
+            flex: 1;
+            padding: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            color: #00ff88;
+            background: #000;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #00ff88;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 8px 0;
+            border-left: 3px solid #00ff88;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🚀 BigDaddyG Standalone IDE</div>
+        <div class="status">
+            <div class="status-indicator"></div>
+            <div class="status-text">UNRESTRICTED AI MODELS ACTIVE</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">🔥 UNRESTRICTED AI MODELS</div>
+            </div>
+            <div class="model-list" id="model-list">
+                <!-- Models will be loaded here -->
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="toolbar">
+                <button class="btn" onclick="createProject()">New Project</button>
+                <button class="btn" onclick="buildProject()">Build</button>
+                <button class="btn" onclick="runProject()">Run</button>
+                <button class="btn" onclick="createTerminal()">Terminal (Beta)</button>
+            </div>
+
+            <div class="editor-container">
+                <div class="editor-panel">
+                    <div class="editor-toolbar">
+                        <div class="file-tab active" data-file="main.asm">main.asm</div>
+                    </div>
+                    <div class="editor-content">
+                        <textarea id="code-editor" placeholder="; Start coding in Assembly...&#10;&#10;.386&#10;.model flat, stdcall&#10;option casemap:none&#10;&#10;include \masm32\include\windows.inc&#10;include \masm32\include\kernel32.inc&#10;&#10;.code&#10;start:&#10;    ; Your code here&#10;    invoke ExitProcess, 0&#10;end start"></textarea>
+                    </div>
+                </div>
+
+                <div class="ai-panel">
+                    <div class="ai-header">
+                        <div class="ai-title">🤖 BigDaddyG AI Assistant</div>
+                        <div class="ai-subtitle">Unrestricted Model Execution</div>
+                    </div>
+
+                    <div class="ai-chat" id="ai-chat">
+                        <div class="chat-message ai-message">
+                            <div class="message-content">
+                                👋 Welcome to BigDaddyG Standalone IDE!
+
+                                This environment provides:
+                                • 🔥 Unrestricted AI model execution
+                                • 🚫 No VS Code/Cursor limitations
+                                • ⚡ Complete file system access
+                                • 🔧 Real-time terminal integration
+
+                                Select an AI model from the sidebar and start chatting!
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ai-input-container">
+                        <textarea class="ai-input" id="ai-input" placeholder="Ask any AI model for help with assembly programming..."></textarea>
+                        <div class="ai-controls">
+                            <select class="model-select" id="model-select">
+                                <option value="bigdaddyg-assembly">Assembly Specialist</option>
+                                <option value="bigdaddyg-pe">PE Analyst</option>
+                                <option value="bigdaddyg-reverse">Reverse Engineer</option>
+                                <option value="bigdaddyg-ensemble">Ensemble</option>
+                                <option value="custom-agentic-coder">Code Generator</option>
+                            </select>
+                            <button class="send-btn" onclick="sendMessage()">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="terminal-panel" id="terminal-panel" style="display: none;">
+                <div class="terminal-header">
+                    <div class="terminal-title">💻 Terminal</div>
+                    <div class="terminal-controls">
+                        <div class="terminal-btn close" onclick="closeTerminal()"></div>
+                        <div class="terminal-btn minimize" onclick="minimizeTerminal()"></div>
+                        <div class="terminal-btn maximize" onclick="maximizeTerminal()"></div>
+                    </div>
+                </div>
+                <div id="terminal"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Socket.io connection
+        const socket = io();
+
+        // DOM elements
+        const modelList = document.getElementById('model-list');
+        const aiChat = document.getElementById('ai-chat');
+        const aiInput = document.getElementById('ai-input');
+        const modelSelect = document.getElementById('model-select');
+        const codeEditor = document.getElementById('code-editor');
+        const terminalPanel = document.getElementById('terminal-panel');
+        const terminal = document.getElementById('terminal');
+
+        let currentTerminalId = null;
+        let currentProject = null;
+
+        // Socket event listeners
+        socket.on('connect', () => {
+            console.log('Connected to BigDaddyG IDE server');
+            loadModels();
+        });
+
+        socket.on('ai-response', (data) => {
+            addAIMessage(data.response, data.model);
+        });
+
+        socket.on('ai-error', (data) => {
+            addAIMessage(`❌ Error: ${data.error}`, 'error');
+        });
+
+        socket.on('terminal-created', (data) => {
+            currentTerminalId = data.termId;
+            terminalPanel.style.display = 'block';
+        });
+
+        socket.on('terminal-data', (data) => {
+            if (data.termId === currentTerminalId) {
+                terminal.textContent += data.data;
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+        });
+
+        socket.on('process-output', (data) => {
+            terminal.textContent += data.data;
+            terminal.scrollTop = terminal.scrollHeight;
+        });
+
+        socket.on('process-error', (data) => {
+            terminal.textContent += `ERROR: ${data.data}`;
+            terminal.scrollTop = terminal.scrollHeight;
+        });
+
+        socket.on('project-created', (data) => {
+            currentProject = data;
+            console.log('Project created:', data);
+        });
+
+        // Load available AI models
+        function loadModels() {
+            fetch('/api/models')
+                .then(response => response.json())
+                .then(data => {
+                    modelList.innerHTML = '';
+                    data.models.forEach(model => {
+                        const modelItem = document.createElement('div');
+                        modelItem.className = 'model-item';
+                        modelItem.innerHTML = `
+                            <div class="model-name">${model.name}</div>
+                            <div class="model-description">${model.description}</div>
+                        `;
+                        modelItem.onclick = () => selectModel(model.id);
+                        modelList.appendChild(modelItem);
+                    });
+                })
+                .catch(error => console.error('Error loading models:', error));
+        }
+
+        // Select AI model
+        function selectModel(modelId) {
+            // Update active state in UI
+            document.querySelectorAll('.model-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.model-item').classList.add('active');
+
+            // Update select dropdown
+            modelSelect.value = modelId;
+        }
+
+        // Send message to AI
+        function sendMessage() {
+            const message = aiInput.value.trim();
+            const model = modelSelect.value;
+
+            if (!message) return;
+
+            // Add user message to chat
+            addUserMessage(message);
+
+            // Clear input
+            aiInput.value = '';
+
+            // Send to server
+            socket.emit('execute-ai-model', {
+                model: model,
+                prompt: message
+            });
+        }
+
+        // Add user message to chat
+        function addUserMessage(content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message user-message';
+            messageDiv.innerHTML = `<div class="message-content">${escapeHtml(content)}</div>`;
+            aiChat.appendChild(messageDiv);
+            aiChat.scrollTop = aiChat.scrollHeight;
+        }
+
+        // Add AI message to chat
+        function addAIMessage(content, model) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'chat-message ai-message';
+
+            // Format code blocks
+            const formattedContent = formatMessage(content);
+
+            messageDiv.innerHTML = `<div class="message-content">${formattedContent}</div>`;
+            aiChat.appendChild(messageDiv);
+            aiChat.scrollTop = aiChat.scrollHeight;
+        }
+
+        // Format message content
+        function formatMessage(content) {
+            return content
+                .replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
+                    return `<div class="code-block">${escapeHtml(code)}</div>`;
+                })
+                .replace(/\n/g, '<br>');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Create new project
+        function createProject() {
+            const projectName = prompt('Enter project name:');
+            if (projectName) {
+                socket.emit('create-project', {
+                    name: projectName,
+                    template: 'assembly'
+                });
+            }
+        }
+
+        // Build project
+        function buildProject() {
+            if (currentProject) {
+                socket.emit('execute-command', {
+                    command: 'build.bat',
+                    cwd: currentProject.path
+                });
+            } else {
+                alert('Please create a project first');
+            }
+        }
+
+        // Run project
+        function runProject() {
+            if (currentProject) {
+                const exePath = path.join(currentProject.path, 'main.exe');
+                socket.emit('execute-command', {
+                    command: `"${exePath}"`,
+                    cwd: currentProject.path
+                });
+            } else {
+                alert('Please create and build a project first');
+            }
+        }
+
+        // Terminal functions
+        function createTerminal() {
+            socket.emit('create-terminal');
+        }
+
+        function closeTerminal() {
+            terminalPanel.style.display = 'none';
+            currentTerminalId = null;
+        }
+
+        function minimizeTerminal() {
+            terminalPanel.style.height = '50px';
+        }
+
+        function maximizeTerminal() {
+            terminalPanel.style.height = '300px';
+        }
+
+        // Send terminal input
+        function sendTerminalInput(input) {
+            if (currentTerminalId && input) {
+                socket.emit('terminal-input', {
+                    termId: currentTerminalId,
+                    input: input + '\n'
+                });
+            }
+        }
+
+        // Event listeners
+        aiInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Handle terminal input
+        terminal.addEventListener('click', function() {
+            // Focus terminal for input (you could implement input handling here)
+        });
+
+        // Auto-resize AI input
+        aiInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+
+        // Load initial content
+        window.addEventListener('load', () => {
+            // Load basic assembly template
+            codeEditor.value = `; BigDaddyG Assembly Project
+.386
+.model flat, stdcall
+option casemap:none
+
+include \\masm32\\include\\windows.inc
+include \\masm32\\include\\kernel32.inc
+include \\masm32\\include\\user32.inc
+
+includelib \\masm32\\lib\\kernel32.lib
+includelib \\masm32\\lib\\user32.lib
+
+.data
+    szMsg       db "Hello from BigDaddyG IDE!", 0
+    szTitle     db "Assembly Project", 0
+
+.code
+start:
+    invoke MessageBox, 0, addr szMsg, addr szTitle, MB_OK
+    invoke ExitProcess, 0
+end start`;
+        });
+    </script>
+
+    <!-- BigDaddyG Auto-Connection Script -->
+    <script>
+    (function() {
+        console.log('🔗 BigDaddyG Auto-Connection loading...');
+        
+        // Auto-connection configuration
+        const config = {
+            mainServer: 'http://localhost:3000',
+            websocket: 'ws://localhost:8001',
+            fallback: 'http://localhost:3003',
+            timeout: 5000
+        };
+        
+        // Connection manager
+        class BigDaddyGConnection {
+            constructor() {
+                this.connected = false;
+                this.fallbackMode = false;
+                this.ws = null;
+                this.retryCount = 0;
+                this.maxRetries = 3;
+            }
+            
+            async connect() {
+                try {
+                    // Try main WebSocket first
+                    await this.connectWebSocket();
+                } catch (error) {
+                    console.log('⚠️ Main connection failed, trying fallback...');
+                    await this.connectFallback();
+                }
+            }
+            
+            async connectWebSocket() {
+                return new Promise((resolve, reject) => {
+                    this.ws = new WebSocket(config.websocket);
+                    
+                    this.ws.onopen = () => {
+                        console.log('✅ Connected to BigDaddyG WebSocket');
+                        this.connected = true;
+                        this.fallbackMode = false;
+                        resolve();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        console.log('❌ WebSocket connection failed:', error);
+                        reject(error);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.connected = false;
+                        if (this.retryCount < this.maxRetries) {
+                            this.retryCount++;
+                            console.log(`🔄 Retrying connection (${this.retryCount}/${this.maxRetries})...`);
+                            setTimeout(() => this.connect(), 2000);
+                        }
+                    };
+                    
+                    // Timeout
+                    setTimeout(() => {
+                        if (!this.connected) {
+                            this.ws.close();
+                            reject(new Error('Connection timeout'));
+                        }
+                    }, config.timeout);
+                });
+            }
+            
+            async connectFallback() {
+                try {
+                    const response = await fetch(config.fallback + '/api/fallback/status');
+                    const data = await response.json();
+                    console.log('✅ Connected to BigDaddyG Fallback mode');
+                    this.connected = true;
+                    this.fallbackMode = true;
+                } catch (error) {
+                    console.log('❌ Fallback connection also failed:', error);
+                    throw error;
+                }
+            }
+            
+            send(message) {
+                if (this.connected && !this.fallbackMode && this.ws) {
+                    this.ws.send(JSON.stringify(message));
+                } else if (this.fallbackMode) {
+                    // Handle fallback mode
+                    this.handleFallbackMessage(message);
+                }
+            }
+            
+            handleFallbackMessage(message) {
+                console.log('📤 Fallback mode - message:', message);
+                // Implement fallback message handling
+            }
+        }
+        
+        // Initialize connection
+        window.BigDaddyGConnection = new BigDaddyGConnection();
+        window.BigDaddyGConnection.connect();
+        
+        // Global functions for easy use
+        window.bigdaddyg = {
+            send: (msg) => window.BigDaddyGConnection.send(msg),
+            connected: () => window.BigDaddyGConnection.connected,
+            fallback: () => window.BigDaddyGConnection.fallbackMode
+        };
+        
+        console.log('🎉 BigDaddyG Auto-Connection ready!');
+    })();
+    </script>
+    <!-- End BigDaddyG Auto-Connection Script -->
+</body>
+</html>

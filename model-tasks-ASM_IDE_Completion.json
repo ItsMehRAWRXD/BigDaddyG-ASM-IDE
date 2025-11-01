@@ -1,0 +1,41 @@
+{
+  "Instance_11_bigdaddyg": {
+    "primary_role": "Master Coordinator and Architect",
+    "dependencies": [],
+    "tasks": [
+      "Coordinate overall ASM IDE project architecture",
+      "Ensure all model instances work together effectively",
+      "Review and approve major architectural decisions",
+      "Track progress across all collaborative efforts",
+      "Provide strategic guidance for project completion",
+      "Facilitate communication between all instances"
+    ]
+  },
+  "Instance_6_your-custom-model": {
+    "primary_role": "Project Customization Specialist",
+    "dependencies": [
+      "Instance_11_bigdaddyg"
+    ],
+    "tasks": [
+      "Analyze current ASM IDE project structure and requirements",
+      "Customize extension configuration for optimal performance",
+      "Implement project-specific optimizations and features",
+      "Ensure all components work together seamlessly",
+      "Provide progress updates to coordinator"
+    ]
+  },
+  "Instance_7_qwen2.5-coder": {
+    "primary_role": "Code Generation and Compiler Expert",
+    "dependencies": [
+      "Instance_6_your-custom-model",
+      "Instance_11_bigdaddyg"
+    ],
+    "tasks": [
+      "Implement advanced code generation features for ASM",
+      "Develop compiler toolchain integration",
+      "Create language server protocol implementation",
+      "Generate comprehensive code examples and templates",
+      "Collaborate with customization specialist on integration"
+    ]
+  }
+}

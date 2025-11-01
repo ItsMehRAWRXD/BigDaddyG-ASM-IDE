@@ -1,0 +1,31 @@
+COLLABORATION NETWORK - ASM_IDE_Completion
+Generated: 2025-10-20 07:59:55
+
+SPAWNED INSTANCES:
+- Instance_1_bigdaddyg-assembly: bigdaddyg-assembly - Complete assembly language server and syntax highlighting
+- Instance_2_bigdaddyg-ensemble: bigdaddyg-ensemble - Coordinate overall project architecture and integration
+- Instance_3_bigdaddyg-pe: bigdaddyg-pe - Handle executable generation and PE file format support
+- Instance_4_bigdaddyg-reverse: bigdaddyg-reverse - Implement debugging and reverse engineering features
+- Instance_5_custom-agentic-coder: custom-agentic-coder - Generate core extension logic and API integrations
+- Instance_6_your-custom-model: your-custom-model - Customize for specific project requirements and optimizations
+- Instance_7_qwen2.5-coder: qwen2.5-coder - Implement advanced code generation and compiler features
+- Instance_8_deepseek-coder: deepseek-coder - Handle complex algorithm implementation and optimization
+- Instance_9_codellama: codellama - Generate documentation and code examples
+- Instance_10_kimi-k2: kimi-k2 - Provide strategic planning and system architecture guidance
+- Instance_11_bigdaddyg: bigdaddyg - Serve as master coordinator for all collaborative efforts
+- Instance_12_bigdaddyg-assembly: bigdaddyg-assembly - Complete assembly language server and syntax highlighting
+
+
+COLLABORATION RULES:
+1. All instances can communicate through shared project context
+2. Each instance maintains its specialized role while contributing to overall project
+3. Progress updates are shared across all instances
+4. Cross-model verification ensures consistency
+
+ACTIVE COLLABORATION TOPICS:
+- ASM IDE extension architecture
+- Language server implementation
+- Compiler toolchain integration
+- Multi-language support
+- Debugging and reverse engineering features
+
